@@ -2,7 +2,7 @@
 
 Simulator penyedia QRIS **BI-SNAP** untuk backend `../be-api-express`. Memerankan bank/acquirer: mengirim callback pembayaran bertanda tangan agar alur "bayar QRIS" bisa didemokan tanpa bank sungguhan. **Khusus demo/dev.**
 
-Dokumen lengkap: [`PRD.md`](./PRD.md). Konteks untuk agen AI: [`AGENTS.md`](./AGENTS.md) (dibaca Claude Code via `CLAUDE.md`, Copilot, & Antigravity). Rencana implementasi: [`ITERATIONS.md`](./ITERATIONS.md).
+Dokumen lengkap: [`PRD.md`](./PRD.md). Panduan pengujian manual langkah demi langkah: [`PANDUAN-PENGUJIAN.md`](./PANDUAN-PENGUJIAN.md). Konteks untuk agen AI: [`AGENTS.md`](./AGENTS.md) (dibaca Claude Code via `CLAUDE.md`, Copilot, & Antigravity). Rencana implementasi: [`ITERATIONS.md`](./ITERATIONS.md).
 
 ## Quickstart
 
@@ -18,7 +18,7 @@ Saat start tanpa `SNAP_PRIVATE_KEY`, simulator membuat keypair sementara dan **m
 
 ```
 QRIS_PROVIDER_BASE_URL=http://localhost:4100
-SNAP_PROVIDER_PUBLIC_KEY=<public key dari log simulator / `npm run keygen`>
+SNAP_PROVIDER_PUBLIC_KEY=<public key dari proses simulator; `npm run keygen` hanya untuk private key tetap>
 SNAP_CLIENT_ID=<sama dengan simulator>
 QRIS_WEBHOOK_SECRET=<sama dengan simulator>
 ```
@@ -38,10 +38,12 @@ curl -X POST http://localhost:4100/simulate/pay \
 ```
 
 Skenario: `success`, `mismatch` (QR-13), `failed` (QR-15), `double` (BC-16), `late` (QR-03). Lihat [matriks di PRD](./PRD.md#6-matriks-skenario-petakan-ke-cabang-webhookservicejs).
+Untuk uji QR-03, request `POST /simulate/pay` menerima `paidTime` opsional dalam ISO 8601 UTC (`YYYY-MM-DDTHH:mm:ss.sssZ`); waktu ini digunakan oleh responder inquiry.
 
 ## Smoke test e2e
 
 Backend + Redis hidup & ter-pairing → buat QRIS dinamis → `POST /simulate/pay` → cek payment jadi `SUCCESS` di backend (`GET /api/v1/payments/:id` atau log).
+Untuk prasyarat, pairing key, perintah PowerShell, QRIS statis/dinamis, skenario negatif, dan late-callback, ikuti [`Panduan Pengujian Manual`](./PANDUAN-PENGUJIAN.md).
 
 ## Test
 

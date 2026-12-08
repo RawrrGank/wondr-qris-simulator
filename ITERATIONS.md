@@ -17,9 +17,9 @@ Flow eksekusi simulator, dipecah per iterasi dengan **gate** yang bisa diverifik
 |---|---|---|
 | 0 | Scaffold + unit test + boot | ✅ DONE |
 | 1 | E2E sukses dinamis | ✅ DONE |
-| 2 | E2E sukses statis | ⬜ TODO |
-| 3 | Skenario negatif (QR-13/15, BC-16) | ⬜ TODO |
-| 4 | Late-callback QR-03 (inquiry) | ⬜ TODO |
+| 2 | E2E sukses statis | ✅ DONE |
+| 3 | Skenario negatif (QR-13/15, BC-16) | ✅ DONE |
+| 4 | Late-callback QR-03 (inquiry) | ✅ DONE |
 | 5 | Scan QR kamera + decode EMVCo (opsional) | ⬜ TODO |
 
 ---
@@ -70,7 +70,7 @@ curl -X POST http://localhost:4100/simulate/pay -H 'Content-Type: application/js
 
 ---
 
-## Iterasi 2 — E2E sukses statis ⬜
+## Iterasi 2 — E2E sukses statis ✅ DONE
 
 **Tujuan:** bayar QRIS statis via `nmid` → backend insert payment `SUCCESS` (`processStatic`, `webhook.service.js:186`).
 
@@ -78,11 +78,13 @@ curl -X POST http://localhost:4100/simulate/pay -H 'Content-Type: application/js
 
 **Gate:** payment statis `SUCCESS` dengan `nmid` benar; nominal bebas diterima (QR-07).
 
+**Hasil gate:** callback dari `/simulate/pay` mendapat `2005200`; payment `SUCCESS` dengan nominal Rp54.321 dan NMID sama dengan `GET /qris/static`.
+
 **Risiko:** `originalPartnerReferenceNo` harus `""` dan `additionalInfo.nmid` wajib (`parseNotification`). Merchant statis harus ter-seed.
 
 ---
 
-## Iterasi 3 — Skenario negatif ⬜ (bisa paralel dgn it.2)
+## Iterasi 3 — Skenario negatif ✅ DONE (bisa paralel dgn it.2)
 
 **Tujuan:** verifikasi tiap skenario memetakan ke cabang backend benar (lihat [PRD §6](./PRD.md#6-matriks-skenario-petakan-ke-cabang-webhookservicejs)).
 
@@ -94,9 +96,11 @@ curl -X POST http://localhost:4100/simulate/pay -H 'Content-Type: application/js
 
 **Risiko:** `double` butuh payment sudah SUCCESS dulu (jalankan sukses, lalu scenario `double` mengirim ref kedua yang berbeda). Pastikan idempotensi X-EXTERNAL-ID tidak menutupi (tiap kirim pakai external-id baru — sudah ditangani `merchant-client.js`).
 
+**Hasil gate:** ketiga skenario menerima `2005200`; mismatch meninggalkan payment `PENDING` + `NEEDS_REVIEW`, failed tercatat `STATUS_01` tanpa mengubah status, dan double mencatat dua `DOUBLE_PAYMENT`/`NEEDS_REVIEW`. `npm test` lulus.
+
 ---
 
-## Iterasi 4 — Late-callback QR-03 ⬜
+## Iterasi 4 — Late-callback QR-03 ✅ DONE
 
 **Tujuan:** callback sukses yang tiba **setelah** `validityPeriod` (default 15 mnt) diverifikasi backend via inquiry ke simulator (`inquireIfLate`, `webhook.service.js:220-232`).
 
@@ -109,6 +113,8 @@ curl -X POST http://localhost:4100/simulate/pay -H 'Content-Type: application/js
 - `paidTime > validityPeriod` → `LATE` → `NEEDS_REVIEW` (`:171`).
 
 **Risiko:** QR harus benar-benar sudah lewat validity (tunggu, atau buat QR TTL pendek bila backend mengizinkan). Verifikasi tanda tangan inquiry (segmen token kosong) sudah ada di `routes/inquiry.js`.
+
+**Hasil gate:** `paidTime` sebelum `validityPeriod` menghasilkan `PROCESSED_LATE` + `SUCCESS`; setelah `validityPeriod` menghasilkan `LATE` + `NEEDS_REVIEW`, payment utama tetap `PENDING`.
 
 ---
 

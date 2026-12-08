@@ -5,20 +5,31 @@ import { recordPaid } from '../store.js';
 
 const router = Router();
 
+const parsePaidTime = (value) => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) || date.toISOString() !== value ? null : value;
+};
+
 /**
  * POST /simulate/pay — "pelanggan membayar QRIS".
- * Body: { type:'dynamic'|'static', partnerReferenceNo?, nmid?, amount, scenario? }
+ * Body: { type:'dynamic'|'static', partnerReferenceNo?, nmid?, amount, scenario?, paidTime? }
  *   dynamic → butuh partnerReferenceNo (dari response create QRIS dinamis)
  *   static  → butuh nmid (dari GET /qris/static)
+ *   paidTime → waktu bayar untuk inquiry QR-03; default ke waktu saat ini.
  */
 router.post('/pay', async (req, res) => {
-  const { type = 'dynamic', partnerReferenceNo, nmid, amount, scenario = 'success' } = req.body ?? {};
+  const { type = 'dynamic', partnerReferenceNo, nmid, amount, scenario = 'success', paidTime } = req.body ?? {};
 
   const rupiah = Number(amount);
   if (!Number.isInteger(rupiah) || rupiah < 1) return res.status(400).json({ error: 'amount wajib integer > 0' });
   if (!SCENARIOS.includes(scenario)) return res.status(400).json({ error: `scenario tidak dikenal; pilih: ${SCENARIOS.join(', ')}` });
   if (type === 'dynamic' && !partnerReferenceNo) return res.status(400).json({ error: 'partnerReferenceNo wajib untuk type=dynamic' });
   if (type === 'static' && !nmid) return res.status(400).json({ error: 'nmid wajib untuk type=static' });
+  const paidTimeIso = paidTime === undefined ? undefined : parsePaidTime(paidTime);
+  if (paidTime !== undefined && !paidTimeIso) {
+    return res.status(400).json({ error: 'paidTime harus berupa timestamp ISO 8601 UTC yang valid' });
+  }
 
   const bodies = buildNotifications({ type, partnerReferenceNo, nmid, amount: rupiah, scenario });
   const results = [];
@@ -29,7 +40,7 @@ router.post('/pay', async (req, res) => {
         recordPaid(partnerReferenceNo, {
           amount: rupiah,
           referenceNo: body.originalReferenceNo,
-          paidTime: new Date().toISOString(),
+          paidTime: paidTimeIso,
           status: '00',
         });
       }

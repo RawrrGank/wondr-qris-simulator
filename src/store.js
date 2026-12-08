@@ -3,7 +3,12 @@
 const paid = new Map();
 
 export const recordPaid = (partnerReferenceNo, info) => {
-  if (partnerReferenceNo) paid.set(partnerReferenceNo, info);
+  if (partnerReferenceNo) {
+    paid.set(partnerReferenceNo, {
+      ...info,
+      paidTime: info.paidTime ?? new Date().toISOString(),
+    });
+  }
 };
 
 export const getPaid = (partnerReferenceNo) => paid.get(partnerReferenceNo) ?? null;
