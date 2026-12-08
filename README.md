@@ -50,7 +50,3 @@ Untuk prasyarat, pairing key, perintah PowerShell, QRIS statis/dinamis, skenario
 ```bash
 npm test   # paritas tanda tangan (anti-drift vs backend) + builder skenario
 ```
-
-## Prompt starter untuk agen AI
-
-> Project ini simulator penyedia QRIS BI-SNAP untuk backend `../be-api-express` (M3 Pembayaran & QRIS, sudah beku & teruji). Baca `AGENTS.md`, `PRD.md`, dan `ITERATIONS.md` dulu. Kontrak SNAP backend adalah source-of-truth — cocokkan, jangan ubah. Scaffold (iterasi 0) sudah selesai; lanjutkan dari iterasi ber-status `TODO` berikutnya di `ITERATIONS.md` — satu iterasi per sesi, jangan lanjut sebelum gate-nya hijau, dan perbarui status iterasi setelah selesai. Jaga `npm test` (termasuk `signature-parity.test.js`) tetap hijau.
