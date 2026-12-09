@@ -20,7 +20,7 @@ Flow eksekusi simulator, dipecah per iterasi dengan **gate** yang bisa diverifik
 | 2 | E2E sukses statis | ✅ DONE |
 | 3 | Skenario negatif (QR-13/15, BC-16) | ✅ DONE |
 | 4 | Late-callback QR-03 (inquiry) | ✅ DONE |
-| 5 | Scan QR kamera + decode EMVCo (opsional) | ⬜ TODO |
+| 5 | Scan QR kamera + decode EMVCo (opsional) | 🟡 Implementasi selesai; gate E2E pending |
 
 ---
 
@@ -118,12 +118,20 @@ curl -X POST http://localhost:4100/simulate/pay -H 'Content-Type: application/js
 
 ---
 
-## Iterasi 5 — Scan QR kamera + decode EMVCo ⬜ (opsional)
+## Iterasi 5 — Scan QR kamera + decode EMVCo 🟡 (opsional; E2E pending)
 
 **Tujuan:** "scan QR gambar lalu bayar" tanpa tempel ref manual.
 
-**Pekerjaan:** di `public/index.html` tambah scanner (`html5-qrcode`); decode EMVCo (lib `bits-qris` / `qris-tlv-decoder`) → ambil nominal (tag 54) & `partnerReferenceNo` (tag 62, lihat `payments.constants.js:27`), isi form otomatis.
+**Pekerjaan:** di `public/index.html` tambah scanner (`html5-qrcode`); decode EMVCo lokal → ambil nominal (tag `54`) & `partnerReferenceNo` (tag `62` subtag `01`, lihat `payments.constants.js:27`), isi form otomatis.
 
-**Gate:** scan QR dinamis dari backend → form terisi benar → bayar sukses (reuse jalur it.1).
+**Gate:**
+- Unit: parser membaca nominal dari tag `54`, partner reference dari tag `62` subtag `01`, memvalidasi CRC, dan menolak QR statis/payload rusak.
+- E2E: scan QR dinamis dari backend melalui kamera browser → form terisi benar → bayar sukses (reuse jalur it.1).
 
-**Risiko:** ini satu-satunya iterasi yang menambah dependensi; tahan sampai it.1–4 stabil.
+**Readiness sebelum implementasi:** iterasi 0–4 sudah berstatus DONE; Node 24 memenuhi kebutuhan Node 22+; source backend dan generator EMVCo tersedia. Dependency belum terpasang, file `.env` tidak ada, dan backend/simulator tidak berjalan, sehingga gate E2E tidak bisa dijalankan di environment ini.
+
+**Hasil implementasi:** dependency kamera `html5-qrcode` ditambahkan; parser lokal membaca tag `54` dan subtag `01` dalam tag `62`, serta memvalidasi CRC16. Unit gate dicakup oleh `tests/qris.test.js`. UI dinamis menyediakan kontrol mulai/hentikan kamera dan mengisi form hasil scan.
+
+**Status gate:** unit gate hijau (`npm test`: 15/15); gate E2E masih pending sampai QRIS dinamis backend dapat dipindai dengan kamera dan callback sukses diverifikasi.
+
+**Risiko:** akses kamera browser memerlukan izin pengguna dan secure context (localhost atau HTTPS). Pemindaian saat ini hanya mengisi QRIS dinamis buatan backend; QR statis tetap input NMID manual.

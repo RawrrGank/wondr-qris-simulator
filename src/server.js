@@ -13,6 +13,9 @@ export const createApp = () => {
   const app = express();
   // Simpan body mentah agar verifikasi HMAC inquiry pakai byte yang ditandatangani backend.
   app.use(express.json({ limit: '64kb', verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); } }));
+  app.get('/vendor/html5-qrcode.min.js', (_req, res) =>
+    res.sendFile(join(here, '..', 'node_modules', 'html5-qrcode', 'html5-qrcode.min.js')),
+  );
   app.use(express.static(join(here, '..', 'public')));
   app.use('/simulate', simulate);
   app.use(INQUIRY_PATH, inquiry);

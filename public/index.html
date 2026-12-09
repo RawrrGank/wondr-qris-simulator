@@ -3,81 +3,373 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Simulator Pembayaran QRIS — wondr</title>
+  <meta name="theme-color" content="#38cbc7" />
+  <title>Simulator Pembayaran QRIS — wondr merchant</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
-    h1 { font-size: 1.25rem; }
-    label { display: block; margin: .75rem 0 .25rem; font-weight: 600; font-size: .9rem; }
-    input, select, button { width: 100%; padding: .6rem; font-size: 1rem; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
-    button { margin-top: 1.25rem; background: #0a7; color: #fff; border: 0; font-weight: 700; cursor: pointer; }
-    button:disabled { opacity: .6; }
-    pre { background: #f4f4f4; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: .8rem; white-space: pre-wrap; }
-    .hint { color: #666; font-size: .8rem; font-weight: 400; }
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #123b3b;
+      background: #edf4f2;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --teal: #39cbc7;
+      --teal-dark: #20b9b5;
+      --ink: #123b3b;
+      --muted: #748584;
+      --orange: #f05a24;
+      --lime: #d7ed38;
+      --line: #e2eae8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 32px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse at 12% 12%, rgba(57, 203, 199, .13), transparent 34rem),
+        #edf4f2;
+    }
+
+    button, input, select { font: inherit; }
+
+    .app-shell {
+      width: min(1120px, 100%);
+      min-height: min(720px, calc(100vh - 64px));
+      display: grid;
+      grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+      overflow: hidden;
+      border: 1px solid rgba(18, 59, 59, .08);
+      border-radius: 22px;
+      background: #fff;
+      box-shadow: 0 24px 70px rgba(20, 70, 67, .13);
+    }
+
+    .brand-panel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+      padding: 64px 58px;
+      background: var(--teal);
+    }
+
+    .brand-panel::after {
+      position: absolute;
+      right: -135px;
+      bottom: -180px;
+      width: 390px;
+      height: 390px;
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 50%;
+      box-shadow: 0 0 0 36px rgba(255,255,255,.055), 0 0 0 74px rgba(255,255,255,.04);
+      content: "";
+      pointer-events: none;
+    }
+
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      color: var(--orange);
+      font-size: 22px;
+      font-weight: 850;
+      letter-spacing: -.8px;
+    }
+
+    .merchant-tag {
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--lime);
+      color: #354415;
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: 0;
+    }
+
+    .brand-copy {
+      position: relative;
+      z-index: 1;
+      max-width: 440px;
+      margin-top: 68px;
+    }
+
+    .brand-copy h1 {
+      max-width: 410px;
+      margin: 0;
+      color: #073e40;
+      font-size: clamp(32px, 4vw, 46px);
+      line-height: 1.13;
+      letter-spacing: -1.7px;
+    }
+
+    .brand-copy p {
+      max-width: 390px;
+      margin: 18px 0 0;
+      color: rgba(7, 62, 64, .82);
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    .feature-card {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      max-width: 390px;
+      margin-top: 36px;
+      padding: 20px;
+      border: 1px solid rgba(18, 59, 59, .06);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 12px 30px rgba(10, 87, 83, .12);
+    }
+
+    .feature-icon {
+      display: grid;
+      width: 46px;
+      height: 46px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 14px;
+      background: #e8f9f7;
+      color: #159e9a;
+      font-size: 22px;
+    }
+
+    .feature-card strong, .feature-card span { display: block; }
+    .feature-card strong { font-size: 14px; }
+    .feature-card span { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+    .form-panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 56px clamp(28px, 6vw, 76px);
+      background: #fff;
+    }
+
+    .simulator-form { width: min(100%, 440px); }
+
+    .form-heading { margin-bottom: 30px; }
+    .form-heading h2 {
+      margin: 0;
+      color: var(--ink);
+      font-size: 29px;
+      letter-spacing: -.9px;
+    }
+    .form-heading p { margin: 9px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+    .dev-notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: -10px 0 22px;
+      padding: 11px 13px;
+      border: 1px solid #f5dfc7;
+      border-radius: 10px;
+      background: #fff8f1;
+      color: #85502c;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .dev-notice strong { color: #b94a20; }
+
+    .field { margin-top: 17px; }
+    .field label {
+      display: block;
+      margin-bottom: 7px;
+      color: #294b4a;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 13px;
+      border: 1px solid #dce5e3;
+      border-radius: 10px;
+      outline: none;
+      background: #fff;
+      color: var(--ink);
+      font-size: 14px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .field input::placeholder { color: #a1aeac; }
+    .field input:focus, .field select:focus {
+      border-color: var(--teal-dark);
+      box-shadow: 0 0 0 3px rgba(57, 203, 199, .17);
+    }
+
+    .hint { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
     .dyn, .stat { display: none; }
+
+    .scan-actions { display: grid; grid-template-columns: 1fr auto; gap: 9px; margin-top: 10px; }
+    .scan-actions button {
+      min-height: 40px;
+      padding: 9px 12px;
+      border: 1px solid #b9e8e5;
+      border-radius: 9px;
+      background: #f0fbfa;
+      color: #087c79;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .scan-actions button:hover { background: #e3f8f6; }
+    .scan-actions button:disabled { opacity: .58; cursor: wait; }
+    .scan-actions button[hidden] { display: none; }
+    #scan-stop { border-color: var(--line); background: #fff; color: #526766; }
+    #qr-reader { width: 100%; margin-top: 12px; overflow: hidden; border-radius: 10px; }
+    #scan-status { min-height: 18px; }
+
+    .pay-button {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 25px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--teal);
+      color: #073e40;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .15s, transform .15s, box-shadow .15s;
+    }
+    .pay-button:hover { transform: translateY(-1px); background: #2ac1bd; box-shadow: 0 7px 16px rgba(32, 185, 181, .2); }
+    .pay-button:disabled { opacity: .62; cursor: wait; transform: none; box-shadow: none; }
+
+    #out {
+      max-height: 220px;
+      margin: 18px 0 0;
+      padding: 15px;
+      overflow: auto;
+      border: 1px solid #d9e8e6;
+      border-radius: 12px;
+      background: #f5faf9;
+      color: #234846;
+      font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 760px) {
+      body { display: block; padding: 14px; }
+      .app-shell {
+        width: min(520px, 100%);
+        min-height: 0;
+        margin: 0 auto;
+        grid-template-columns: 1fr;
+        border-radius: 18px;
+      }
+      .brand-panel { min-height: 250px; padding: 28px 26px 30px; }
+      .brand-copy { margin-top: 28px; }
+      .brand-copy h1 { max-width: 420px; font-size: 30px; letter-spacing: -1px; }
+      .brand-copy p { margin-top: 10px; font-size: 13px; }
+      .feature-card { display: none; }
+      .form-panel { padding: 30px 24px 34px; }
+      .form-heading { margin-bottom: 24px; }
+      .form-heading h2 { font-size: 25px; }
+    }
+
+    @media (max-width: 380px) {
+      body { padding: 0; background: #fff; }
+      .app-shell { border: 0; border-radius: 0; box-shadow: none; }
+      .brand-panel { min-height: 228px; padding: 23px 20px 26px; }
+      .form-panel { padding: 27px 20px 32px; }
+    }
   </style>
 </head>
 <body>
-  <h1>💳 Simulator Pembayaran QRIS</h1>
-  <p class="hint">Bayar tagihan QRIS yang dibuat sistem. Dinamis: tempel <code>partnerReferenceNo</code> dari response buat QRIS. Statis: tempel <code>nmid</code> dari <code>GET /qris/static</code>.</p>
+  <main class="app-shell">
+    <aside class="brand-panel">
+      <div class="wordmark" aria-label="wondr merchant">
+        <span>wondr</span>
+        <span class="merchant-tag">merchant</span>
+      </div>
+      <div class="brand-copy">
+        <h1>Uji pembayaran QRIS dengan mudah</h1>
+        <p>Simulasikan alur pembayaran merchant dan pastikan callback diterima backend sebelum integrasi digunakan.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" aria-hidden="true">▦</div>
+        <div>
+          <strong>Simulasi QRIS</strong>
+          <span>Scan QR dinamis atau masukkan detail transaksi secara manual.</span>
+        </div>
+      </div>
+    </aside>
 
-  <label>Tipe QRIS</label>
-  <select id="type">
-    <option value="dynamic">Dinamis (per tagihan)</option>
-    <option value="static">Statis (NMID merchant)</option>
-  </select>
+    <section class="form-panel" aria-labelledby="form-title">
+      <div class="simulator-form">
+        <header class="form-heading">
+          <h2 id="form-title">Pembayaran QRIS</h2>
+          <p>Masukkan detail QRIS, lalu pilih skenario untuk mengirim callback.</p>
+        </header>
 
-  <div class="dyn">
-    <label>partnerReferenceNo</label>
-    <input id="partnerReferenceNo" placeholder="261208143045xxxxxxxx" />
-  </div>
-  <div class="stat">
-    <label>nmid</label>
-    <input id="nmid" placeholder="ID10xxxxxxxxxx" />
-  </div>
+        <p class="dev-notice"><span aria-hidden="true">●</span><span><strong>Mode demo/dev.</strong> Jangan gunakan simulator untuk transaksi produksi.</span></p>
 
-  <label>Nominal (Rupiah)</label>
-  <input id="amount" type="number" min="1" placeholder="10000" />
+        <div class="field">
+          <label for="type">Tipe QRIS</label>
+          <select id="type">
+            <option value="dynamic">Dinamis — per tagihan</option>
+            <option value="static">Statis — NMID merchant</option>
+          </select>
+        </div>
 
-  <label>Skenario</label>
-  <select id="scenario">
-    <option value="success">success — pembayaran sukses</option>
-    <option value="mismatch">mismatch — nominal beda (QR-13)</option>
-    <option value="failed">failed — status gagal (QR-15)</option>
-    <option value="double">double — bayar ganda (BC-16)</option>
-    <option value="late">late — callback telat (QR-03)</option>
-  </select>
+        <div class="dyn">
+          <div class="field">
+            <label for="partnerReferenceNo">Nomor tagihan</label>
+            <input id="partnerReferenceNo" autocomplete="off" placeholder="partnerReferenceNo dari backend" />
+            <div class="scan-actions">
+              <button id="scan-start" type="button">Scan QRIS dengan kamera</button>
+              <button id="scan-stop" type="button" hidden>Hentikan</button>
+            </div>
+            <p id="scan-status" class="hint" role="status" aria-live="polite"></p>
+            <div id="qr-reader"></div>
+          </div>
+        </div>
 
-  <button id="pay">Bayar</button>
-  <pre id="out" hidden></pre>
+        <div class="stat">
+          <div class="field">
+            <label for="nmid">NMID merchant</label>
+            <input id="nmid" autocomplete="off" placeholder="Masukkan NMID dari backend" />
+          </div>
+        </div>
 
-  <script>
-    const $ = (id) => document.getElementById(id);
-    const sync = () => {
-      const dyn = $('type').value === 'dynamic';
-      document.querySelector('.dyn').style.display = dyn ? 'block' : 'none';
-      document.querySelector('.stat').style.display = dyn ? 'none' : 'block';
-    };
-    $('type').addEventListener('change', sync); sync();
+        <div class="field">
+          <label for="amount">Nominal pembayaran (Rupiah)</label>
+          <input id="amount" type="number" min="1" inputmode="numeric" placeholder="Contoh: 10000" />
+        </div>
 
-    $('pay').addEventListener('click', async () => {
-      const btn = $('pay'); const out = $('out');
-      const body = {
-        type: $('type').value,
-        amount: Number($('amount').value),
-        scenario: $('scenario').value,
-        partnerReferenceNo: $('partnerReferenceNo').value.trim() || undefined,
-        nmid: $('nmid').value.trim() || undefined,
-      };
-      btn.disabled = true; out.hidden = false; out.textContent = 'Mengirim...';
-      try {
-        const res = await fetch('/simulate/pay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-        out.textContent = JSON.stringify(await res.json(), null, 2);
-      } catch (e) {
-        out.textContent = 'Error: ' + e.message;
-      } finally {
-        btn.disabled = false;
-      }
-    });
-  </script>
+        <div class="field">
+          <label for="scenario">Skenario</label>
+          <select id="scenario">
+            <option value="success">Sukses — pembayaran berhasil</option>
+            <option value="mismatch">Nominal berbeda — QR-13</option>
+            <option value="failed">Pembayaran gagal — QR-15</option>
+            <option value="double">Pembayaran ganda — BC-16</option>
+            <option value="late">Callback terlambat — QR-03</option>
+          </select>
+        </div>
+
+        <button id="pay" class="pay-button" type="button">Bayar</button>
+        <pre id="out" aria-live="polite" hidden></pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="/vendor/html5-qrcode.min.js"></script>
+  <script type="module" src="/simulator.js"></script>
 </body>
 </html>

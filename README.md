@@ -28,7 +28,7 @@ Backend juga butuh **Redis hidup** (token B2B disimpan di Redis).
 ## Pakai
 
 1. FE/merchant buat QRIS dinamis di backend → dapat `partnerReferenceNo` + `amount`. (Statis: `GET /qris/static` → `nmid`.)
-2. Buka `http://localhost:4100`, pilih tipe + skenario, tempel ref/nmid + nominal, tekan **Bayar**.
+2. Buka `http://localhost:4100`. Untuk QRIS dinamis, izinkan akses kamera dan pilih **Scan QRIS dinamis dengan kamera**; nominal dan `partnerReferenceNo` akan terisi otomatis. QRIS statis tetap memakai NMID dan nominal manual. Pilih skenario lalu tekan **Bayar**.
 3. Atau via API:
 
 ```bash
@@ -39,6 +39,7 @@ curl -X POST http://localhost:4100/simulate/pay \
 
 Skenario: `success`, `mismatch` (QR-13), `failed` (QR-15), `double` (BC-16), `late` (QR-03). Lihat [matriks di PRD](./PRD.md#6-matriks-skenario-petakan-ke-cabang-webhookservicejs).
 Untuk uji QR-03, request `POST /simulate/pay` menerima `paidTime` opsional dalam ISO 8601 UTC (`YYYY-MM-DDTHH:mm:ss.sssZ`); waktu ini digunakan oleh responder inquiry.
+Pemindaian kamera hanya mendukung QRIS dinamis dari backend ini, dengan CRC EMVCo yang valid. Gunakan `localhost` atau HTTPS dan izinkan akses kamera di browser.
 
 ## Smoke test e2e
 
@@ -48,5 +49,5 @@ Untuk prasyarat, pairing key, perintah PowerShell, QRIS statis/dinamis, skenario
 ## Test
 
 ```bash
-npm test   # paritas tanda tangan (anti-drift vs backend) + builder skenario
+npm test   # paritas tanda tangan, builder skenario, dan parser QRIS
 ```

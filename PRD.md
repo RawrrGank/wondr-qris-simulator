@@ -1,6 +1,6 @@
 # PRD — wondr QRIS Payment Simulator
 
-> Status: v0.1 (scaffold jalan). Pasangan dari backend `../be-api-express` (M3 Pembayaran & QRIS, sudah beku & teruji).
+> Status: Iterasi 0–4 selesai; implementasi iterasi 5 tersedia, gate E2E kamera masih menunggu environment backend/browser.
 > Bahasa: Indonesia (mengikuti konvensi repo backend).
 
 ## 1. Ringkasan & tujuan
@@ -36,7 +36,8 @@ Diputuskan **build tipis + reuse kontrak internal backend**, bukan adopsi simula
 |---|---|
 | [artivisi/snap-provider-simulator](https://github.com/artivisi/snap-provider-simulator) | ❌ Java/Spring, **VA-only tanpa QRIS**, skema hardcoded. Stack berat, salah produk. |
 | [wowotek/QRIS-Simulator](https://github.com/wowotek/QRIS-Simulator) | ❌ Node/TS tapi **standalone tanpa callback** (cek status manual), **GPL-3.0** (copyleft), single-merchant, tak bicara kontrak SNAP kita. |
-| Lib EMVCo ([bits-qris](https://www.npmjs.com/package/bits-qris), [qris-tlv-decoder](https://github.com/rocketflash-net/qris-tlv-decoder)) | ⏸️ Ditunda — hanya perlu bila mau "scan QR kamera" (fase lanjutan). |
+| Decode EMVCo | Parser TLV lokal untuk tag `54` dan `62/01`, termasuk validasi CRC16; format mengikuti builder backend `src/utils/qris.js`. Tidak menambah dependency parser. |
+| Kamera ([html5-qrcode](https://www.npmjs.com/package/html5-qrcode)) | ✅ Dipakai untuk membaca QR di browser; dependency Apache-2.0. |
 
 Tak ada eksternal yang bicara kontrak SNAP spesifik kita **dan** mengirim callback. Reuse bernilai = **modul tanda tangan backend sendiri** (`src/utils/snap-signature.js`), yang di-vendor verbatim ke `src/snap-signature.js` (drift dijaga `tests/signature-parity.test.js`).
 
@@ -73,10 +74,12 @@ Dikutip dari backend; simulator hanya mencocokkan.
 
 | Endpoint | Fungsi |
 |---|---|
-| `GET /` | Halaman "Bayar" (pilih tipe/skenario, tempel ref/nmid). |
+| `GET /` | Halaman "Bayar" (scan QR dinamis atau isi ref/nmid manual, pilih skenario). |
 | `POST /simulate/pay` | Pemicu bayar. Body: `{type:'dynamic'|'static', partnerReferenceNo?, nmid?, amount, scenario?}`. |
 | `POST /snap/v1.0/qr/qr-mpm-query` | Responder inquiry (late-callback QR-03). |
 | `GET /healthz` | Liveness. |
+
+UI dapat memindai QRIS **dinamis** yang dibuat backend. Parser mengambil nominal dari tag `54` dan nomor tagihan dari subtag `01` dalam tag `62`, lalu mengisi form; QR statis tetap memakai input NMID manual.
 
 ## 6. Matriks skenario (petakan ke cabang `webhook.service.js`)
 
@@ -121,16 +124,16 @@ Dikutip dari backend; simulator hanya mencocokkan.
 
 ## 9. Fase pengembangan
 
-1. **MVP (v0.1, selesai)** — bayar sukses dinamis & statis (token+notify nyata), responder inquiry, UI minimal, test paritas tanda tangan.
-2. **Skenario negatif** — uji e2e mismatch/failed/double terhadap backend hidup.
-3. **Late-callback** — `paidTime` lampau di store + kontrol UI; verifikasi jalur inquiry QR-03.
-4. **Scan QR kamera (opsional)** — decode EMVCo QR (tag 54 nominal, tag 62 partnerReferenceNo) via lib (`bits-qris`/`qris-tlv-decoder`) + `html5-qrcode` di browser, agar benar-benar "scan lalu bayar".
+1. **MVP (iterasi 0–2) — DONE** — bayar sukses dinamis & statis (token+notify nyata), responder inquiry, UI minimal, test paritas tanda tangan.
+2. **Skenario negatif (iterasi 3) — DONE** — uji e2e mismatch/failed/double terhadap backend hidup.
+3. **Late-callback (iterasi 4) — DONE** — `paidTime` terkontrol dan verifikasi jalur inquiry QR-03.
+4. **Scan QR kamera (iterasi 5, opsional) — implementasi selesai; gate E2E pending** — `html5-qrcode` membaca QR dan parser EMVCo memvalidasi CRC serta mengisi nominal/tagihan. Gate E2E perlu dijalankan dengan kamera browser dan backend hidup.
 
 ## 10. Non-goals
 
 - Bukan payment processor/gateway nyata, bukan multi-provider.
 - Tanpa database (in-memory saja).
-- Tidak memvalidasi isi EMVCo QR di v0.1 (operator tempel ref/nmid manual).
+- Pemindaian hanya mendukung QRIS dinamis buatan backend ini; QR statis dan format QR lain tidak diubah menjadi pembayaran otomatis.
 
 ## 11. Prosedur sinkronisasi kontrak (bila backend berubah)
 
