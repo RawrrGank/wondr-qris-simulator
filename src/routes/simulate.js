@@ -47,7 +47,7 @@ router.post('/pay', async (req, res) => {
       results.push(await sendNotify(body));
     }
   } catch (err) {
-    return res.status(502).json({ error: `gagal menghubungi backend: ${err.message}`, cause: err.cause?.message ?? err.cause ?? null, results });
+    return res.status(502).json({ error: `gagal menghubungi backend: ${err.message}`, results });
   }
   return res.json({ scenario, type, sent: results.length, results });
 });
