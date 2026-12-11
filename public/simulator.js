@@ -100,7 +100,7 @@ $('pay').addEventListener('click', async () => {
   try {
     const response = await fetch('/simulate/pay', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': '1' },
       body: JSON.stringify(body),
     });
     output.textContent = JSON.stringify(await response.json(), null, 2);
