@@ -19,7 +19,7 @@ export const createApp = () => {
   app.use(express.static(join(here, '..', 'public')));
   app.use('/simulate', simulate);
   app.use(INQUIRY_PATH, inquiry);
-  app.get('/healthz', (_req, res) => res.json({ ok: true, merchant: config.merchantBaseUrl }));
+  app.get('/healthz', (_req, res) => res.json({ ok: true, merchant: config.merchantBaseUrl, publicKey: publicKeyPem }));
   return app;
 };
 
