@@ -20,6 +20,7 @@ const fetchToken = async () => {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      'ngrok-skip-browser-warning': '1',
       'X-CLIENT-KEY': config.snapClientId,
       'X-TIMESTAMP': timestamp,
       'X-SIGNATURE': signature,
@@ -50,6 +51,7 @@ export const sendNotify = async (body) => {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      'ngrok-skip-browser-warning': '1',
       Authorization: `Bearer ${token}`,
       'X-TIMESTAMP': timestamp,
       'X-PARTNER-ID': config.snapClientId,
