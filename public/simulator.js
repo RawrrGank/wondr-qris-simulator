@@ -1,4 +1,4 @@
-import { parseDynamicQris } from './qris.js';
+import { parseDynamicQris, parseStaticQris } from './qris.js';
 
 const $ = (id) => document.getElementById(id);
 let scanner;
@@ -11,32 +11,28 @@ const sync = () => {
   document.querySelector('.stat').style.display = dynamic ? 'none' : 'block';
 };
 
-const stopScanner = async () => {
+const stopScanner = async (startId, stopId) => {
   if (!scanner || !scanning) return;
   await scanner.stop();
   await scanner.clear();
   scanning = false;
   $('type').disabled = false;
-  $('scan-start').disabled = false;
-  $('scan-start').hidden = false;
-  $('scan-stop').hidden = true;
+  $(startId).disabled = false;
+  $(startId).hidden = false;
+  $(stopId).hidden = true;
 };
 
-$('type').addEventListener('change', sync);
-sync();
-
-$('scan-start').addEventListener('click', async () => {
-  const status = $('scan-status');
+const startScanner = async (readerId, startId, stopId, statusId, onSuccess) => {
+  const status = $(statusId);
   if (!window.Html5Qrcode) {
     status.textContent = 'Pemindai tidak tersedia. Pastikan dependency terpasang dan halaman dimuat ulang.';
     return;
   }
-
-  scanner ??= new window.Html5Qrcode('qr-reader');
+  scanner = new window.Html5Qrcode(readerId);
   processingScan = false;
   scanning = true;
   $('type').disabled = true;
-  $('scan-start').disabled = true;
+  $(startId).disabled = true;
   status.textContent = 'Meminta akses kamera...';
   try {
     await scanner.start(
@@ -46,13 +42,8 @@ $('scan-start').addEventListener('click', async () => {
         if (processingScan) return;
         processingScan = true;
         try {
-          const { partnerReferenceNo, amount } = parseDynamicQris(decodedText);
-          $('type').value = 'dynamic';
-          sync();
-          $('partnerReferenceNo').value = partnerReferenceNo;
-          $('amount').value = String(amount);
-          status.textContent = 'QRIS dinamis terbaca; nomor tagihan dan nominal sudah diisi.';
-          await stopScanner();
+          await onSuccess(decodedText);
+          await stopScanner(startId, stopId);
         } catch (error) {
           status.textContent = error.message;
           processingScan = false;
@@ -60,27 +51,56 @@ $('scan-start').addEventListener('click', async () => {
       },
     );
     if (scanning) {
-      $('scan-start').hidden = true;
-      $('scan-stop').hidden = false;
-      $('scan-start').disabled = false;
-      if (!processingScan) status.textContent = 'Arahkan kamera ke QRIS dinamis.';
+      $(startId).hidden = true;
+      $(stopId).hidden = false;
+      $(startId).disabled = false;
+      if (!processingScan) status.textContent = `Arahkan kamera ke QRIS.`;
     }
   } catch (error) {
     scanning = false;
     $('type').disabled = false;
-    $('scan-start').disabled = false;
-    $('scan-start').hidden = false;
-    $('scan-stop').hidden = true;
+    $(startId).disabled = false;
+    $(startId).hidden = false;
+    $(stopId).hidden = true;
     status.textContent = `Kamera tidak dapat dimulai: ${error.message}`;
   }
-});
+};
+
+$('type').addEventListener('change', sync);
+sync();
+
+$('scan-start').addEventListener('click', () =>
+  startScanner('qr-reader', 'scan-start', 'scan-stop', 'scan-status', async (decodedText) => {
+    const { partnerReferenceNo, amount } = parseDynamicQris(decodedText);
+    $('partnerReferenceNo').value = partnerReferenceNo;
+    $('amount').value = String(amount);
+    $('scan-status').textContent = 'QRIS dinamis terbaca; nomor tagihan dan nominal sudah diisi.';
+  }),
+);
 
 $('scan-stop').addEventListener('click', async () => {
   try {
-    await stopScanner();
+    await stopScanner('scan-start', 'scan-stop');
     $('scan-status').textContent = 'Pemindaian dihentikan.';
   } catch (error) {
     $('scan-status').textContent = `Kamera tidak dapat dihentikan: ${error.message}`;
+  }
+});
+
+$('scan-start-static').addEventListener('click', () =>
+  startScanner('qr-reader-static', 'scan-start-static', 'scan-stop-static', 'scan-status-static', async (decodedText) => {
+    const { nmid } = parseStaticQris(decodedText);
+    $('nmid').value = nmid;
+    $('scan-status-static').textContent = 'QRIS statis terbaca; NMID sudah diisi.';
+  }),
+);
+
+$('scan-stop-static').addEventListener('click', async () => {
+  try {
+    await stopScanner('scan-start-static', 'scan-stop-static');
+    $('scan-status-static').textContent = 'Pemindaian dihentikan.';
+  } catch (error) {
+    $('scan-status-static').textContent = `Kamera tidak dapat dihentikan: ${error.message}`;
   }
 });
 

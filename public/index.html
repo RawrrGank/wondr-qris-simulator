@@ -343,7 +343,13 @@
         <div class="stat">
           <div class="field">
             <label for="nmid">NMID merchant</label>
-            <input id="nmid" autocomplete="off" placeholder="Masukkan NMID dari backend" />
+            <input id="nmid" autocomplete="off" placeholder="Masukkan NMID atau scan QR statis" />
+            <div class="scan-actions">
+              <button id="scan-start-static" type="button">Scan QRIS statis dengan kamera</button>
+              <button id="scan-stop-static" type="button" hidden>Hentikan</button>
+            </div>
+            <p id="scan-status-static" class="hint" role="status" aria-live="polite"></p>
+            <div id="qr-reader-static"></div>
           </div>
         </div>
 

@@ -68,3 +68,32 @@ export const parseDynamicQris = (rawPayload) => {
 
   return { partnerReferenceNo, amount };
 };
+
+export const parseStaticQris = (rawPayload) => {
+  if (typeof rawPayload !== 'string') throw new Error('Data QR harus berupa teks');
+  const payload = rawPayload.trim();
+  if (payload.length < 8 || payload.slice(-8, -4) !== '6304') {
+    throw new Error('QRIS tidak memiliki CRC yang valid');
+  }
+
+  const expectedCrc = crc16ccitt(payload.slice(0, -4));
+  if (payload.slice(-4).toUpperCase() !== expectedCrc) {
+    throw new Error('CRC QRIS tidak cocok; scan ulang QR yang valid');
+  }
+
+  const fields = parseTlv(payload);
+  if (fields.get('01') === '12') {
+    throw new Error('Ini QRIS dinamis, bukan statis. Gunakan tipe Dinamis.');
+  }
+  if (fields.get('53') !== '360') {
+    throw new Error('QRIS bukan dalam mata uang Rupiah');
+  }
+
+  // NMID ada di tag 26 sub-tag 01 (QRIS BI standard)
+  const merchantInfo = fields.get('26');
+  if (!merchantInfo) throw new Error('QRIS tidak memiliki informasi merchant');
+  const nmid = parseTlv(merchantInfo).get('01');
+  if (!nmid) throw new Error('NMID tidak ditemukan dalam QRIS');
+
+  return { nmid };
+};
