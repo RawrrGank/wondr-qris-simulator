@@ -327,16 +327,19 @@
           </select>
         </div>
 
+        <div class="field">
+          <div class="scan-actions">
+            <button id="scan-start" type="button">Scan QRIS dengan kamera</button>
+            <button id="scan-stop" type="button" hidden>Hentikan</button>
+          </div>
+          <p id="scan-status" class="hint" role="status" aria-live="polite"></p>
+          <div id="qr-reader"></div>
+        </div>
+
         <div class="dyn">
           <div class="field">
             <label for="partnerReferenceNo">Nomor tagihan</label>
             <input id="partnerReferenceNo" autocomplete="off" placeholder="partnerReferenceNo dari backend" />
-            <div class="scan-actions">
-              <button id="scan-start" type="button">Scan QRIS dengan kamera</button>
-              <button id="scan-stop" type="button" hidden>Hentikan</button>
-            </div>
-            <p id="scan-status" class="hint" role="status" aria-live="polite"></p>
-            <div id="qr-reader"></div>
           </div>
         </div>
 
@@ -344,12 +347,6 @@
           <div class="field">
             <label for="nmid">NMID merchant</label>
             <input id="nmid" autocomplete="off" placeholder="Masukkan NMID atau scan QR statis" />
-            <div class="scan-actions">
-              <button id="scan-start-static" type="button">Scan QRIS statis dengan kamera</button>
-              <button id="scan-stop-static" type="button" hidden>Hentikan</button>
-            </div>
-            <p id="scan-status-static" class="hint" role="status" aria-live="polite"></p>
-            <div id="qr-reader-static"></div>
           </div>
         </div>
 

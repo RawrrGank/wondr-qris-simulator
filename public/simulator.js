@@ -71,10 +71,24 @@ sync();
 
 $('scan-start').addEventListener('click', () =>
   startScanner('qr-reader', 'scan-start', 'scan-stop', 'scan-status', async (decodedText) => {
-    const { partnerReferenceNo, amount } = parseDynamicQris(decodedText);
-    $('partnerReferenceNo').value = partnerReferenceNo;
-    $('amount').value = String(amount);
-    $('scan-status').textContent = 'QRIS dinamis terbaca; nomor tagihan dan nominal sudah diisi.';
+    try {
+      const { partnerReferenceNo, amount } = parseDynamicQris(decodedText);
+      $('type').value = 'dynamic';
+      $('partnerReferenceNo').value = partnerReferenceNo;
+      $('amount').value = String(amount);
+      sync();
+      $('scan-status').textContent = 'QRIS dinamis terbaca; nomor tagihan dan nominal sudah diisi.';
+    } catch (_) {
+      try {
+        const { nmid } = parseStaticQris(decodedText);
+        $('type').value = 'static';
+        $('nmid').value = nmid;
+        sync();
+        $('scan-status').textContent = 'QRIS statis terbaca; NMID sudah diisi.';
+      } catch (err) {
+        throw new Error('QR tidak dikenali sebagai QRIS yang valid.');
+      }
+    }
   }),
 );
 
@@ -84,23 +98,6 @@ $('scan-stop').addEventListener('click', async () => {
     $('scan-status').textContent = 'Pemindaian dihentikan.';
   } catch (error) {
     $('scan-status').textContent = `Kamera tidak dapat dihentikan: ${error.message}`;
-  }
-});
-
-$('scan-start-static').addEventListener('click', () =>
-  startScanner('qr-reader-static', 'scan-start-static', 'scan-stop-static', 'scan-status-static', async (decodedText) => {
-    const { nmid } = parseStaticQris(decodedText);
-    $('nmid').value = nmid;
-    $('scan-status-static').textContent = 'QRIS statis terbaca; NMID sudah diisi.';
-  }),
-);
-
-$('scan-stop-static').addEventListener('click', async () => {
-  try {
-    await stopScanner('scan-start-static', 'scan-stop-static');
-    $('scan-status-static').textContent = 'Pemindaian dihentikan.';
-  } catch (error) {
-    $('scan-status-static').textContent = `Kamera tidak dapat dihentikan: ${error.message}`;
   }
 });
 
