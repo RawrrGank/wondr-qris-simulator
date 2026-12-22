@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ConfirmScreen, HomeScreen, PayScreen, PinScreen, ResultScreen, ScanScreen, SplashScreen } from '../components/organisms';
+import { ConfirmScreen, CpmFlow, HomeScreen, PayScreen, PinScreen, ResultScreen, ScanScreen, SplashScreen } from '../components/organisms';
 import { PhoneShell } from '../components/templates';
 import { submitPayment } from '../services/payment';
 import type { PaymentResult, Scenario } from '../types';
@@ -47,7 +47,8 @@ export function SimulatorPage() {
   const view = () => {
     if (screen === 'splash') return <SplashScreen onDone={home} />;
     if (screen === 'scan') return <ScanScreen onBack={home} onDone={c => { setCheckout(c); setScreen('pay'); }} />;
-    if (!checkout || screen === 'home') return <HomeScreen onScan={scan} onToast={setToast} />;
+    if (screen === 'cpm') return <CpmFlow onHome={home} />;
+    if (!checkout || screen === 'home') return <HomeScreen onScan={scan} onCpm={() => setScreen('cpm')} onToast={setToast} />;
     if (screen === 'pay') return <PayScreen checkout={checkout} funds={funds} fund={fund} onFund={setFund} onAmount={amount => setCheckout({ ...checkout, amount })} onBack={scan} onNext={() => setScreen('confirm')} />;
     if (screen === 'confirm') return <ConfirmScreen checkout={checkout} fund={funds[fund]} onBack={() => setScreen('pay')} onNext={() => setScreen('pin')} />;
     if (screen === 'pin') return <PinScreen busy={busy} onBack={() => setScreen('confirm')} onComplete={() => void pay()} />;

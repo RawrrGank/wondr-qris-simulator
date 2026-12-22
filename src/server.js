@@ -5,6 +5,7 @@ import { config } from './config.js';
 import { ephemeral, publicKeyPem } from './keys.js';
 import simulate from './routes/simulate.js';
 import inquiry from './routes/inquiry.js';
+import cpmProvider from './routes/cpm-provider.js';
 import { INQUIRY_PATH } from './constants.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -19,6 +20,8 @@ export const createApp = () => {
   app.use(express.static(join(here, '..', 'public')));
   app.use('/simulate', simulate);
   app.use(INQUIRY_PATH, inquiry);
+  // Acquirer CPM (QR-16): dua sub-route di bawah /snap/v1.0/qr (qr-cpm-payment, qr-cpm-query).
+  app.use('/snap/v1.0/qr', cpmProvider);
   app.get('/healthz', (_req, res) => res.json({ ok: true, merchant: config.merchantBaseUrl, publicKey: publicKeyPem }));
   return app;
 };
