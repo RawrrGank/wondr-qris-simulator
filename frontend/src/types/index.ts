@@ -29,21 +29,14 @@ export interface QrisData {
   amount: number;
 }
 
-// --- CPM (QR-16): pelanggan menampilkan QR, kasir memindai ---
+// --- CPM (QR-16): pelanggan menampilkan QR, kasir (FE merchant) memindai ---
 export type CpmScenario = 'success' | 'pending' | 'failed';
 
-export interface CpmPayload {
-  qrContent: string;
-  amount: number;
-  scenario: CpmScenario;
-}
-
-/** Respons /simulate/cpm: meneruskan jawaban backend POST /api/v1/qris/cpm. */
-export interface CpmResult {
-  scenario?: string;
-  backend?: {
-    data?: { id?: string; status?: string; amount?: number; referenceNo?: string | null; qrMode?: string; [k: string]: unknown };
-    error?: { code?: string; message?: string } | unknown;
-  };
-  error?: string;
+/** Notifikasi issuer→consumer (GET /simulate/cpm/notification). Diisi acquirer saat backend memproses. */
+export interface CpmNotification {
+  status: 'NONE' | 'PENDING' | 'SUCCESS' | 'FAILED';
+  amount?: number;
+  merchantId?: string | null;
+  referenceNo?: string | null;
+  paidTime?: string | null;
 }

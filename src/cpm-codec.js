@@ -66,6 +66,8 @@ export const decodeCpm = (qrContent) => {
       label: get('50') ? dec.decode(get('50')) : null,
       cardholder: get('5F20') ? dec.decode(get('5F20')) : null,
       token: get('9F19') ? dec.decode(get('9F19')) : null,
+      // DF01 (proprietary): kondisi uji yang disematkan pembeli; issuer sim memutuskan hasil darinya.
+      scenario: get('DF01') ? dec.decode(get('DF01')) : null,
     };
   } catch {
     return null;
@@ -88,12 +90,13 @@ const concat = (parts) => {
 };
 const tlv = (tagHex, value) => concat([hexToBytes(tagHex), Uint8Array.of(value.length), value]);
 
-export const encodeCpm = ({ cardholder = 'WONDR USER', token = 'TESTTOKEN' } = {}) => {
-  const appTemplate = concat([
+export const encodeCpm = ({ cardholder = 'WONDR USER', token = 'TESTTOKEN', scenario } = {}) => {
+  const children = [
     tlv('4F', hexToBytes('A0000006022020')),
     tlv('50', te.encode('wondr')),
     tlv('5F20', te.encode(cardholder.slice(0, 26))),
     tlv('9F19', te.encode(token)),
-  ]);
-  return bytesToB64(concat([tlv('85', te.encode('CPV01')), tlv('61', appTemplate)]));
+  ];
+  if (scenario) children.push(tlv('DF01', te.encode(scenario)));
+  return bytesToB64(concat([tlv('85', te.encode('CPV01')), tlv('61', concat(children))]));
 };
