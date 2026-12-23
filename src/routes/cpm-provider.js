@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import { hmacSha512, isTimestampFresh, sha256Hex } from '../snap-signature.js';
 import { decodeCpm } from '../cpm-codec.js';
-import { getCpmScenario, recordCpmTxn, getCpmTxn } from '../store.js';
+import { recordCpmTxn, getCpmTxn, recordCpmNotification } from '../store.js';
 import {
   CPM_PAYMENT_PATH,
   CPM_QUERY_PATH,
@@ -18,7 +18,10 @@ import {
  *  - qr-cpm-query  : backend poll transaksi 03 untuk penyelesaian akhir.
  * Tanda tangan identik inquiry: HMAC-SHA512(webhookSecret, `POST:${path}::${sha256hex(rawBody)}:${ts}`),
  * segmen accessToken KOSONG. Respons SNAP { responseCode:'200...', latestTransactionStatus, ... }.
- * qrContent opaque bagi backend → skenario diambil dari store (di-set /simulate/cpm sebelum backend dipanggil).
+ *
+ * Arsitektur A: simulator ini provider/issuer MURNI. qrContent opaque bagi backend; acquirer meng-decode-nya
+ * (peran issuer) untuk mengambil token pembeli + skenario uji yang DISEMATKAN di QR (tag DF01). Hasil juga
+ * dicatat per-token sebagai notifikasi issuer→consumer (app pembeli poll /simulate/cpm/notification).
  */
 
 const router = Router();
@@ -53,13 +56,35 @@ const statusForScenario = (scenario) => {
 
 const successInfo = () => ({ issuerName: 'wondr by BNI', issuerRrn: rrn() });
 
+/** SNAP latestTransactionStatus → status yang ditampilkan ke pembeli. */
+const toAppStatus = (snap) =>
+  snap === SNAP_STATUS_SUCCESS ? 'SUCCESS' : snap === SNAP_STATUS_PENDING ? 'PENDING' : 'FAILED';
+
+const parseRupiah = (value) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.round(n) : null;
+};
+
+/** Catat notifikasi issuer→consumer untuk token pembeli (app pembeli poll endpoint consumer). */
+const notifyConsumer = (token, snapStatus, { rupiah, merchantId, referenceNo, paidTime }) => {
+  if (!token) return;
+  recordCpmNotification(token, {
+    status: toAppStatus(snapStatus),
+    amount: rupiah,
+    merchantId: merchantId ?? null,
+    referenceNo,
+    paidTime: paidTime ?? null,
+  });
+};
+
 // POST /snap/v1.0/qr/qr-cpm-payment — kirim QR pelanggan, hasil sinkron.
 router.post('/qr-cpm-payment', (req, res) => {
   if (!verifySnap(req, CPM_PAYMENT_PATH)) return unauthorized(res, 'Signature');
 
-  const { partnerReferenceNo, qrContent, amount } = req.body ?? {};
+  const { partnerReferenceNo, qrContent, amount, merchantId } = req.body ?? {};
   const referenceNo = providerRef();
   const value = amount?.value ?? null;
+  const rupiah = parseRupiah(value);
 
   // Issuer memvalidasi kredensial: payload wajib CPM EMVCo valid (tag 85 CPV01 + 61). Bila tidak → decline 06.
   const decoded = decodeCpm(qrContent);
@@ -76,13 +101,14 @@ router.post('/qr-cpm-payment', (req, res) => {
     });
   }
 
-  const scenario = getCpmScenario(qrContent) ?? 'success';
-  const status = statusForScenario(scenario);
+  const { token, scenario: embedded } = decoded;
+  const status = statusForScenario(embedded ?? 'success');
 
   if (status === SNAP_STATUS_SUCCESS) {
     const paidTime = nowIso();
     const info = successInfo();
-    recordCpmTxn(partnerReferenceNo, { status, referenceNo, paidTime, amountValue: value, ...info });
+    recordCpmTxn(partnerReferenceNo, { status, referenceNo, paidTime, amountValue: value, token, merchantId, ...info });
+    notifyConsumer(token, status, { rupiah, merchantId, referenceNo, paidTime });
     return res.json({
       responseCode: '2006000',
       responseMessage: 'Successful',
@@ -98,7 +124,8 @@ router.post('/qr-cpm-payment', (req, res) => {
 
   if (status === SNAP_STATUS_PENDING) {
     // Simpan outcome final = sukses agar qr-cpm-query lanjutan menuntaskan (03 → 00).
-    recordCpmTxn(partnerReferenceNo, { status, referenceNo, amountValue: value, settleTo: SNAP_STATUS_SUCCESS });
+    recordCpmTxn(partnerReferenceNo, { status, referenceNo, amountValue: value, token, merchantId, settleTo: SNAP_STATUS_SUCCESS });
+    notifyConsumer(token, status, { rupiah, merchantId, referenceNo });
     return res.json({
       responseCode: '2006000',
       responseMessage: 'Request In Progress',
@@ -111,7 +138,8 @@ router.post('/qr-cpm-payment', (req, res) => {
   }
 
   // 06 — gagal (mis. saldo kurang). Backend → FAILED.
-  recordCpmTxn(partnerReferenceNo, { status: SNAP_STATUS_FAILED, referenceNo, amountValue: value });
+  recordCpmTxn(partnerReferenceNo, { status: SNAP_STATUS_FAILED, referenceNo, amountValue: value, token, merchantId });
+  notifyConsumer(token, SNAP_STATUS_FAILED, { rupiah, merchantId, referenceNo });
   return res.json({
     responseCode: '2006000',
     responseMessage: 'Transaction Failed',
@@ -136,6 +164,8 @@ router.post('/qr-cpm-query', (req, res) => {
   const paidTime = status === SNAP_STATUS_SUCCESS ? txn.paidTime ?? nowIso() : null;
   const info = status === SNAP_STATUS_SUCCESS ? txn.issuerName ? { issuerName: txn.issuerName, issuerRrn: txn.issuerRrn } : successInfo() : undefined;
   recordCpmTxn(partnerReferenceNo, { ...txn, status, paidTime });
+  // Teruskan penyelesaian ke kanal consumer (pembeli yang menunggu hasil pending).
+  notifyConsumer(txn.token, status, { rupiah: parseRupiah(txn.amountValue), merchantId: txn.merchantId, referenceNo: txn.referenceNo, paidTime });
 
   return res.json({
     responseCode: '2006000',

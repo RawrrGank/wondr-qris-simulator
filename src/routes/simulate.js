@@ -1,13 +1,9 @@
 import { Router } from 'express';
 import { buildNotifications, SCENARIOS } from '../scenarios.js';
 import { sendNotify } from '../merchant-client.js';
-import { postCpm } from '../merchant-api-client.js';
-import { recordPaid, recordCpmScenario } from '../store.js';
+import { recordPaid, getCpmNotification } from '../store.js';
 
 const router = Router();
-
-// Skenario CPM yang didukung acquirer (cpm-provider.js:statusForScenario).
-const CPM_SCENARIOS = ['success', 'pending', 'failed'];
 
 const parsePaidTime = (value) => {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return null;
@@ -57,33 +53,15 @@ router.post('/pay', async (req, res) => {
 });
 
 /**
- * POST /simulate/cpm — full loop CPM (QR-16): simulator memerankan KASIR yang memindai QR pelanggan.
- * Body: { qrContent, amount, scenario?, note?, outletId? }.
- * Alur: catat skenario→qrContent (agar acquirer tahu hasil) lalu panggil POST /api/v1/qris/cpm di backend;
- * backend akan memanggil balik acquirer (cpm-provider.js) secara sinkron. Kembalikan respons backend apa adanya.
+ * GET /simulate/cpm/notification?token=... — kanal issuer→consumer (QR-16).
+ * App pembeli (FE consumer) mem-poll hasil transaksi untuk token QR CPM yang ia tampilkan.
+ * Issuer (acquirer simulator) mengisi hasil saat backend memanggil qr-cpm-payment/query.
+ * Ini meniru push notifikasi bank ke HP pembeli — TIDAK lewat rel merchant/SNAP.
  */
-router.post('/cpm', async (req, res) => {
-  const { qrContent, amount, scenario = 'success', note, outletId } = req.body ?? {};
-
-  const rupiah = Number(amount);
-  if (typeof qrContent !== 'string' || qrContent.trim().length < 1 || qrContent.length > 512) {
-    return res.status(400).json({ error: 'qrContent wajib string 1–512 karakter' });
-  }
-  if (!Number.isInteger(rupiah) || rupiah < 1) return res.status(400).json({ error: 'amount wajib integer > 0' });
-  if (!CPM_SCENARIOS.includes(scenario)) {
-    return res.status(400).json({ error: `scenario tidak dikenal; pilih: ${CPM_SCENARIOS.join(', ')}` });
-  }
-
-  // Set skenario SEBELUM memicu backend (backend meneruskan qrContent apa adanya ke acquirer).
-  recordCpmScenario(qrContent, scenario);
-
-  let result;
-  try {
-    result = await postCpm({ amount: rupiah, qrContent, note, outletId });
-  } catch (err) {
-    return res.status(502).json({ error: `gagal menghubungi backend: ${err.message}` });
-  }
-  return res.status(result.httpStatus).json({ scenario, backend: result.payload });
+router.get('/cpm/notification', (req, res) => {
+  const token = typeof req.query?.token === 'string' ? req.query.token : '';
+  if (!token) return res.status(400).json({ error: 'token wajib' });
+  return res.json(getCpmNotification(token) ?? { status: 'NONE' });
 });
 
 export default router;

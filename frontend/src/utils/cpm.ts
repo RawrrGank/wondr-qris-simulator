@@ -47,22 +47,28 @@ const randomToken = (): string => {
 export interface CpmOptions {
   cardholder?: string;
   token?: string;
+  /** Kondisi uji yang disematkan ke QR (tag DF01); issuer sim memutuskan hasil darinya. */
+  scenario?: 'success' | 'pending' | 'failed';
 }
 
+/** Token acak sekali pakai; FE menyimpannya untuk mem-poll notifikasi issuer→consumer. */
+export const newToken = randomToken;
+
 /**
- * Bangun payload CPM Base64 (≤512 char, batas qrContent backend). `token` membuat tiap QR unik
- * sehingga skenario dapat dipetakan per-qrContent di sisi simulator.
+ * Bangun payload CPM Base64 (≤512 char, batas qrContent backend). `token` membuat tiap QR unik;
+ * `scenario` disematkan agar acquirer/issuer dapat menentukan hasil tanpa side-channel.
  */
-export function buildCpmPayload({ cardholder = 'WONDR USER', token = randomToken() }: CpmOptions = {}): string {
-  const applicationTemplate = concat([
+export function buildCpmPayload({ cardholder = 'WONDR USER', token = randomToken(), scenario }: CpmOptions = {}): string {
+  const children = [
     tlv('4F', hexToBytes(QRIS_AID)),              // Application Definition File (AID) Name
     tlv('50', te.encode('wondr')),                // Application Label
     tlv('5F20', te.encode(cardholder.slice(0, 26))), // Cardholder Name
     tlv('9F19', te.encode(token)),                // token akun sekali pakai (proprietary use)
-  ]);
+  ];
+  if (scenario) children.push(tlv('DF01', te.encode(scenario))); // kondisi uji (proprietary)
   const payload = concat([
     tlv('85', te.encode('CPV01')),                // Payload Format Indicator
-    tlv('61', applicationTemplate),               // Application Template (constructed)
+    tlv('61', concat(children)),                  // Application Template (constructed)
   ]);
   return toBase64(payload);
 }
